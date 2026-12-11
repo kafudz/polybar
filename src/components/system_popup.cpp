@@ -2889,7 +2889,15 @@ namespace system_popup {
     g_close_requested = false;
 
     try {
-      std::thread([settings] { run_popup(settings); }).detach();
+      std::thread([settings] {
+        try {
+          run_popup(settings);
+        } catch (...) {
+          // An exception escaping a detached thread would call std::terminate and take the bar down.
+          g_open = false;
+          g_close_requested = false;
+        }
+      }).detach();
     } catch (const std::exception& err) {
       g_open = false;
       logger::make().err("system popup: Could not start popup thread: %s", err.what());
