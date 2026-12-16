@@ -26,6 +26,7 @@
 #include "utils/command.hpp"
 #include "utils/file.hpp"
 #include "utils/process.hpp"
+#include "utils/popup_text.hpp"
 #include "utils/string.hpp"
 
 #if ENABLE_PULSEAUDIO
@@ -35,6 +36,11 @@
 POLYBAR_NS
 
 namespace {
+  using popup_text::shell_quote;
+  using popup_text::split_terse;
+  using popup_text::split_lines;
+  using popup_text::lower_copy;
+  using popup_text::truncate_text;
   constexpr double PI = 3.14159265358979323846;
 
   std::atomic<bool> g_open{false};
@@ -986,21 +992,6 @@ namespace {
     }
   }
 
-  string shell_quote(const string& value) {
-    string result{"'"};
-
-    for (char c : value) {
-      if (c == '\'') {
-        result += "'\\''";
-      } else {
-        result += c;
-      }
-    }
-
-    result += "'";
-    return result;
-  }
-
   string unescape_terse(const string& value) {
     string result;
     result.reserve(value.size());
@@ -1014,72 +1005,6 @@ namespace {
     }
 
     return result;
-  }
-
-  vector<string> split_terse(const string& line) {
-    vector<string> fields;
-    string current;
-    bool escaped = false;
-
-    for (char c : line) {
-      if (escaped) {
-        current += c;
-        escaped = false;
-      } else if (c == '\\') {
-        escaped = true;
-      } else if (c == ':') {
-        fields.push_back(current);
-        current.clear();
-      } else {
-        current += c;
-      }
-    }
-
-    fields.push_back(current);
-    return fields;
-  }
-
-  vector<string> split_lines(const string& text) {
-    vector<string> lines;
-    string current;
-
-    for (char c : text) {
-      if (c == '\n') {
-        if (!current.empty()) {
-          lines.push_back(current);
-          current.clear();
-        }
-      } else if (c != '\r') {
-        current += c;
-      }
-    }
-
-    if (!current.empty()) {
-      lines.push_back(current);
-    }
-
-    return lines;
-  }
-
-  string lower_copy(string value) {
-    std::transform(value.begin(), value.end(), value.begin(),
-        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return value;
-  }
-
-  string truncate_text(const string& text, size_t max_chars) {
-    size_t count = 0;
-
-    for (size_t i = 0; i < text.size(); i++) {
-      if ((static_cast<unsigned char>(text[i]) & 0xC0) != 0x80) {
-        if (count == max_chars) {
-          return text.substr(0, i) + "…";
-        }
-        count++;
-      }
-    }
-
-    return text;
   }
 
   bool read_network(controls_state& state, bool rescan = false) {

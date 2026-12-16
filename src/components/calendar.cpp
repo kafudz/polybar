@@ -26,6 +26,7 @@
 
 #include "components/logger.hpp"
 #include "settings.hpp"
+#include "utils/popup_text.hpp"
 #include "utils/string.hpp"
 
 #if ENABLE_CURL
@@ -35,6 +36,8 @@
 POLYBAR_NS
 
 namespace {
+  using popup_text::json_value;
+  using popup_text::to_double;
   constexpr double PI = 3.14159265358979323846;
 
   std::atomic<bool> g_open{false};
@@ -1060,78 +1063,6 @@ namespace {
       paths.push_back("/tmp/mpv-socket");
     }
     return paths;
-  }
-
-  /**
-   * Decodes a JSON string value starting at the opening quote. Handles the
-   * common escapes used by mpv (quote, backslash, newline, carriage return,
-   * tab) and leaves everything else unchanged.
-   */
-  string json_decode_string(const string& json, size_t& pos) {
-    string result;
-    if (pos >= json.size() || json[pos] != '"') {
-      return result;
-    }
-
-    pos++;
-    while (pos < json.size()) {
-      if (json[pos] == '"') {
-        pos++;
-        break;
-      }
-
-      if (json[pos] == '\\' && pos + 1 < json.size()) {
-        const char next = json[++pos];
-        result += next == 'n' ? '\n' : next == 'r' ? '\r' : next == 't' ? '\t' : next;
-        pos++;
-        continue;
-      }
-
-      result += json[pos++];
-    }
-
-    return result;
-  }
-
-  /**
-   * Extracts a raw scalar (string or number) for a key from a JSON object.
-   */
-  string json_value(const string& json, const string& key) {
-    const string pattern = "\"" + key + "\"";
-    const size_t key_pos = json.find(pattern);
-    if (key_pos == string::npos) {
-      return {};
-    }
-
-    const size_t colon = json.find(':', key_pos + pattern.size());
-    if (colon == string::npos) {
-      return {};
-    }
-
-    size_t pos = colon + 1;
-    while (pos < json.size() && std::isspace(static_cast<unsigned char>(json[pos]))) {
-      pos++;
-    }
-
-    if (pos < json.size() && json[pos] == '"') {
-      return json_decode_string(json, pos);
-    }
-
-    size_t end = pos;
-    while (end < json.size() && (std::isdigit(static_cast<unsigned char>(json[end])) || json[end] == '.' ||
-               json[end] == '-' || json[end] == '+')) {
-      end++;
-    }
-
-    return json.substr(pos, end - pos);
-  }
-
-  double to_double(const string& value, double fallback = 0.0) {
-    try {
-      return std::stod(value);
-    } catch (const std::exception&) {
-      return fallback;
-    }
   }
 
   /**

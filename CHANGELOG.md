@@ -82,6 +82,7 @@ by [@stringlapse](https://github.com/stringlapse).
 - Network popup: the Wi-Fi password is no longer passed on the `nmcli` command line (visible to other local users); it is passed via the environment and stdin (`nmcli --ask`).
 - Network popup: saved Wi-Fi profile SSIDs are cached so each refresh no longer spawns one `nmcli` process per profile.
 - Calendar, system and launcher popups: an unexpected exception in the popup thread can no longer terminate the bar.
+- Added unit tests for the popup text helpers (shell quoting, `nmcli` terse parsing, JSON scalar extraction), which now live in `utils/popup_text`.
 - Bumped the `lib/xpp` (generator fixes, C++ keyword escaping, header-only cleanup) and `lib/i3ipcpp` (shell-free socket path lookup, safer event handling and JSON parsing) submodules.
 - `http_downloader`: check libcurl initialization, limit redirects and response size.
 - `internal/networkmanager`: Fixed a crash while reading the active connection. The module kept pointers into a
